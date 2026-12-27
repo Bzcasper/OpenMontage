@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -34,7 +35,6 @@ from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 
 from lib.checkpoint import init_project, write_checkpoint  # noqa: E402
 from lib.events import emit_event  # noqa: E402
-from tests.contracts.test_phase0_contracts import sample_artifact  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -166,6 +166,92 @@ def decision_log(pid: str) -> dict:
     }
 
 
+def staged_research_brief(title: str) -> dict:
+    return {
+        "version": "1.0",
+        "topic": title,
+        "research_date": date.today().isoformat(),
+        "landscape": {
+            "existing_content": [
+                {"title": f"Overview of {title}", "source": "youtube",
+                 "angle": "overview", "what_it_covers": "The basics"},
+                {"title": f"Behind {title}", "source": "blog",
+                 "angle": "deep dive", "what_it_covers": "How it works"},
+                {"title": f"{title}: a comparison", "source": "youtube",
+                 "angle": "comparison", "what_it_covers": "Related approaches"},
+            ],
+            "saturated_angles": ["basic overview"],
+            "underserved_gaps": ["A personal story"],
+        },
+        "data_points": [
+            {"claim": "A demo research finding.", "source_url": "https://example.com/one",
+             "credibility": "primary_source"},
+            {"claim": "A second demo research finding.", "source_url": "https://example.com/two",
+             "credibility": "secondary_source"},
+            {"claim": "A third demo research finding.", "source_url": "https://example.com/three",
+             "credibility": "primary_source"},
+        ],
+        "audience_insights": {
+            "common_questions": ["What is it?", "How does it work?", "Why does it matter?"],
+            "misconceptions": [{"myth": "It is complicated.", "reality": "It can be explained simply."}],
+            "knowledge_level": "Beginner",
+        },
+        "angles_discovered": [
+            {"name": "A personal story", "hook": f"What happened during {title}?",
+             "type": "narrative", "why_now": "A story makes the topic relatable."},
+            {"name": "A closer look", "hook": f"What is surprising about {title}?",
+             "type": "evergreen", "why_now": "The details add useful context."},
+            {"name": "The bigger picture", "hook": f"Why should you care about {title}?",
+             "type": "data_driven", "why_now": "The broader impact gives the story stakes."},
+        ],
+        "sources": [
+            {"url": "https://example.com/one", "title": "Demo source one", "used_for": "data_points"},
+            {"url": "https://example.com/two", "title": "Demo source two", "used_for": "data_points"},
+            {"url": "https://example.com/three", "title": "Demo source three", "used_for": "data_points"},
+            {"url": "https://example.com/four", "title": "Demo source four", "used_for": "audience_insights"},
+            {"url": "https://example.com/five", "title": "Demo source five", "used_for": "landscape"},
+        ],
+    }
+
+
+def staged_proposal_packet() -> dict:
+    return {
+        "version": "1.0",
+        "concept_options": [
+            {"id": "c1", "title": "The Surprising Truth About X",
+             "hook": "You think X is slow.", "narrative_structure": "myth_busting",
+             "visual_approach": "Animated diagrams", "target_duration_seconds": 60,
+             "why_this_works": "A direct hook makes the concept clear."},
+            {"id": "c2", "title": "X From Scratch",
+             "hook": "Build X in five minutes.", "narrative_structure": "tutorial",
+             "visual_approach": "Code walkthrough", "target_duration_seconds": 90,
+             "why_this_works": "A step-by-step approach is easy to follow."},
+            {"id": "c3", "title": "Why X Matters Now",
+             "hook": "X just changed everything.", "narrative_structure": "timeline",
+             "visual_approach": "Motion graphics", "target_duration_seconds": 75,
+             "why_this_works": "A timeline gives the story momentum."},
+        ],
+        "selected_concept": {
+            "concept_id": "c1",
+            "rationale": "The direct, misconception-led hook is strongest.",
+        },
+        "production_plan": {
+            "pipeline": "animated-explainer",
+            "render_runtime": "remotion",
+            "stages": [
+                {"stage": "script", "tools": [], "approach": "Write from research."},
+                {"stage": "assets", "tools": [], "approach": "Generate and review assets."},
+            ],
+        },
+        "cost_estimate": {
+            "total_estimated_usd": 0.52,
+            "line_items": [],
+            "budget_verdict": "within_budget",
+        },
+        "approval": {"status": "approved"},
+    }
+
+
 def stage_project(pid: str, title: str, palette: str, scenes: list, *,
                   state: str, hero: str, takes_scene: str | None = None) -> None:
     """state: 'complete' | 'assets_live' | 'script_gate' | 'early'"""
@@ -180,11 +266,10 @@ def stage_project(pid: str, title: str, palette: str, scenes: list, *,
                          pipeline_type="cinematic", **kw)
         time.sleep(0.02)  # distinct mtimes/timestamps
 
-    brief = sample_artifact("research_brief")
-    brief["topic"] = title
+    brief = staged_research_brief(title)
     cp("research", "completed", {"research_brief": brief})
 
-    proposal = sample_artifact("proposal_packet")
+    proposal = staged_proposal_packet()
     cp("proposal", "awaiting_human", {"proposal_packet": proposal})
     cp(
         "proposal",

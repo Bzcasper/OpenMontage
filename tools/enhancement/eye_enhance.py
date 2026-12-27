@@ -44,6 +44,18 @@ LEFT_IRIS = [468, 469, 470, 471, 472]
 RIGHT_IRIS = [473, 474, 475, 476, 477]
 
 
+def _resolve_vcodec(codec: str) -> str:
+    """Map a user-facing codec name to an FFmpeg video codec string."""
+    return {
+        "libx264": "libx264",
+        "libx265": "libx265",
+        "h264": "libx264",
+        "h265": "libx265",
+        "vp9": "vp9",
+        "vp8": "vp8",
+    }.get((codec or "libx264").lower(), "libx264")
+
+
 class EyeEnhance(BaseTool):
     name = "eye_enhance"
     version = "0.1.0"
@@ -185,7 +197,7 @@ class EyeEnhance(BaseTool):
         dark_intensity = inputs.get("dark_circle_intensity", 0.4)
         brighten_intensity = inputs.get("eye_brighten_intensity", 0.3)
         sharpen_intensity = inputs.get("sharpen_intensity", 0.3)
-        codec_fourcc = inputs.get("codec", "libx264")
+        codec = inputs.get("codec", "libx264")
         crf = inputs.get("crf", 18)
 
         mp_face_mesh = mp.solutions.face_mesh
@@ -239,7 +251,7 @@ class EyeEnhance(BaseTool):
             "ffmpeg", "-y",
             "-i", str(temp_video),
             "-i", str(input_path),
-            "-c:v", "libx264", "-crf", str(crf), "-preset", "fast",
+            "-c:v", _resolve_vcodec(codec), "-crf", str(crf), "-preset", "fast",
             "-c:a", "aac", "-b:a", "192k",
             "-map", "0:v:0", "-map", "1:a:0?",
             "-shortest",
@@ -432,6 +444,7 @@ class EyeEnhance(BaseTool):
         operations = inputs.get("operations", ["dark_circles", "brighten_eyes"])
         dark_intensity = inputs.get("dark_circle_intensity", 0.4)
         crf = inputs.get("crf", 18)
+        codec = inputs.get("codec", "libx264")
 
         face_cascade = cv2.CascadeClassifier(
             cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -507,7 +520,7 @@ class EyeEnhance(BaseTool):
             "ffmpeg", "-y",
             "-i", str(temp_video),
             "-i", str(input_path),
-            "-c:v", "libx264", "-crf", str(crf), "-preset", "fast",
+            "-c:v", _resolve_vcodec(codec), "-crf", str(crf), "-preset", "fast",
             "-c:a", "aac", "-b:a", "192k",
             "-map", "0:v:0", "-map", "1:a:0?",
             "-shortest",
@@ -540,6 +553,7 @@ class EyeEnhance(BaseTool):
     ) -> ToolResult:
         """Last resort: FFmpeg-only. Applies general face-area enhancement (not eye-specific)."""
         crf = inputs.get("crf", 18)
+        codec = inputs.get("codec", "libx264")
         intensity = inputs.get("dark_circle_intensity", 0.4)
 
         # General brightness + contrast lift for the whole frame
@@ -551,7 +565,7 @@ class EyeEnhance(BaseTool):
             "ffmpeg", "-y",
             "-i", str(input_path),
             "-vf", f"eq=brightness={brightness}:contrast={contrast}",
-            "-c:v", "libx264", "-crf", str(crf), "-preset", "fast",
+            "-c:v", _resolve_vcodec(codec), "-crf", str(crf), "-preset", "fast",
             "-c:a", "copy",
             str(output_path),
         ]
